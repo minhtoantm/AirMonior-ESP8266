@@ -1,0 +1,109 @@
+# ESP8266 Air Quality Monitor - Git Ignore
+
+# ===== SENSITIVE CONFIGURATION FILES =====
+# NEVER commit these files with real credentials!
+src/config.cpp
+include/config.h
+
+# Firebase configuration files
+mobile-app/lib/firebase_options.dart
+mobile-app/lib/core/firebase/firebase_config.dart
+mobile-app/android/app/google-services.json
+mobile-app/ios/Runner/GoogleService-Info.plist
+mobile-app/macos/Runner/GoogleService-Info.plist
+firebase_realtime_database_rules_with_custom_auth.json
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# ===== PLATFORMIO & BUILD ARTIFACTS =====
+.pio/
+.vscode/.browse.c_cpp.db*
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+.vscode/ipch/
+.vscode/settings.json
+
+# Build artifacts
+*.bin
+*.elf
+*.map
+*.hex
+*.eep
+*.lss
+*.sym
+
+# Compiled Object files
+*.o
+*.obj
+*.slo
+*.lo
+*.la
+*.a
+*.lib
+
+# Shared objects (inc. Windows DLLs)
+*.dll
+*.so
+*.so.*
+*.dylib
+
+# Executables
+*.exe
+*.out
+*.app
+
+# Debug files
+*.dSYM/
+*.su
+*.idb
+*.pdb
+
+# ===== OS GENERATED FILES =====
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+*.tmp
+*.swp
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# ===== IDE FILES =====
+*.sublime-*
+.idea/
+*.iml
+
+# ===== LOGS =====
+*.log
+logs/
+
+# ===== BACKUP FILES =====
+*.bak
+*.backup
+*.old
+
+# ===== TEST FILES =====
+test_uploads/
+*.test
+
+# ===== TEMPORARY FILES =====
+*.temp
+*~
+
+# Old .ino file with hardcoded credentials
+*.ino

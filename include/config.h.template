@@ -1,0 +1,116 @@
+#ifndef CONFIG_H
+#define CONFIG_H
+
+#include <Arduino.h>
+#include <stdint.h>
+
+// WiFi Configuration (declarations)
+// IMPORTANT: Copy this file to include/config.h and fill in your credentials
+extern const char* WIFI_SSID;
+extern const char* WIFI_PASSWORD;
+extern const char* DEVICE_HOSTNAME;
+
+// PMS7003 Sensor Configuration
+#define PMS_RX_PIN D2  // Connect to PMS7003 TX
+#define PMS_TX_PIN D3  // Connect to PMS7003 RX
+
+// MH-Z19C CO2 Sensor Configuration (PWM Mode)
+// Test different pins by changing this line:
+// D0 = GPIO16, D5 = GPIO14, D6 = GPIO12, D7 = GPIO13, D8 = GPIO15
+#define CO2_PWM_PIN D6  // Connect to MH-Z19C Pin 9 (PWM/Vo) - Currently testing D6
+#define ENABLE_CO2_SENSOR true
+
+// Pin testing options (uncomment one to test):
+// #define CO2_PWM_PIN D0  // GPIO16 - Test option 1
+// #define CO2_PWM_PIN D5  // GPIO14 - Original pin
+// #define CO2_PWM_PIN D6  // GPIO12 - Current test pin
+// #define CO2_PWM_PIN D7  // GPIO13 - Test option 2
+// #define CO2_PWM_PIN D8  // GPIO15 - Test option 3 (boot pin, may have issues)
+
+// BME280 Sensor Configuration (I2C)
+#define BME280_SDA_PIN D4  // I2C Data (SDA) - GPIO2
+#define BME280_SCL_PIN D1  // I2C Clock (SCL) - GPIO5
+#define BME280_I2C_ADDRESS 0x76  // Default I2C address (can be 0x77)
+#define ENABLE_BME280_SENSOR true
+
+// OLED Display Configuration (I2C - shares bus with BME280)
+#define OLED_SDA_PIN D4    // I2C Data (SDA) - GPIO2 (same as BME280)
+#define OLED_SCL_PIN D1    // I2C Clock (SCL) - GPIO5 (same as BME280)
+#define OLED_I2C_ADDRESS 0x3C  // Standard OLED I2C address (can be 0x3D)
+#define OLED_WIDTH 128     // OLED display width in pixels
+#define OLED_HEIGHT 64     // OLED display height in pixels
+#define OLED_RESET -1      // Reset pin (not used for I2C)
+#define ENABLE_OLED_DISPLAY true
+
+// BME280 Calibration Offsets (adjust these values to correct sensor readings)
+#define BME280_TEMP_OFFSET -2.0    // Temperature offset in °C (negative = subtract)
+#define BME280_HUMIDITY_OFFSET -10.0  // Humidity offset in % (negative = subtract)
+#define BME280_PRESSURE_OFFSET 0.0    // Pressure offset in hPa (usually not needed)
+
+// Update intervals (declarations)
+extern const unsigned long UPDATE_INTERVAL;
+extern const unsigned long WEB_UPDATE_INTERVAL;
+
+// Web Server Configuration (declarations)
+extern const int WEB_SERVER_PORT;
+
+// Serial Configuration (declarations)
+extern const unsigned long SERIAL_BAUD;
+extern const unsigned long PMS_BAUD;
+
+// Firebase Realtime Database Configuration
+// IMPORTANT: Replace with your Firebase project credentials
+#define FIREBASE_HOST "YOUR_PROJECT_ID.firebaseio.com"  // Your Firebase Realtime Database URL (without https://)
+#define FIREBASE_AUTH "YOUR_FIREBASE_DATABASE_SECRET"  // Firebase Database Secret for authentication
+#define FIREBASE_SEND_INTERVAL 30000  // Send to Firebase every 30 seconds
+#define ENABLE_FIREBASE_SYNC true
+
+// NTP Time Configuration
+#define NTP_SERVER "pool.ntp.org"
+#define NTP_TIMEZONE_OFFSET 7  // UTC+7 for Thailand/Vietnam
+#define NTP_UPDATE_INTERVAL 3600000  // Update time every hour (milliseconds)
+
+// OTA Update Configuration
+#define OTA_HOSTNAME "pms7003-monitor"
+#define OTA_PASSWORD "pms7003"  // Change this for security
+#define OTA_PORT 8266
+
+// Data Storage Configuration
+#define MAX_READINGS_BUFFER 100  // Maximum number of readings to buffer before sending to Firebase
+#define ENABLE_LOCAL_STORAGE false  // Enable EEPROM storage for offline data buffering
+
+// Sensor Reading Configuration
+#define PMS_WARMUP_TIME 30000  // PMS7003 warmup time in milliseconds (30 seconds)
+#define CO2_WARMUP_TIME 180000  // MH-Z19C warmup time in milliseconds (3 minutes)
+#define BME280_WARMUP_TIME 2000  // BME280 warmup time in milliseconds (2 seconds)
+
+// Error Handling Configuration
+#define MAX_SENSOR_ERRORS 5  // Maximum consecutive sensor errors before reset
+#define SENSOR_TIMEOUT 5000  // Sensor read timeout in milliseconds
+
+// Web Interface Configuration
+#define ENABLE_WEB_SERVER true
+#define WEB_REFRESH_INTERVAL 3000  // Web page auto-refresh interval in milliseconds
+
+// Debug Configuration
+#define ENABLE_SERIAL_DEBUG true
+#define DEBUG_BAUD_RATE 115200
+
+// AQI Configuration (declarations)
+extern const char* AQI_DESCRIPTIONS[];
+extern const char* AQI_NAMES[];
+extern const char* AQI_COLORS[];
+
+// AQI Calculation Breakpoints (PM2.5 based)
+#define AQI_BREAKPOINTS_COUNT 6
+const float PM25_BREAKPOINTS[] = {0, 12, 35.4, 55.4, 150.4, 250.4, 500.4};
+const int AQI_VALUES[] = {0, 50, 100, 150, 200, 300, 500};
+
+// Function declarations
+int calculateAQI(float pm25);
+const char* getAQIDescription(int aqi);
+const char* getAQIName(int aqi);
+const char* getAQIColor(int aqi);
+
+#endif // CONFIG_H
+

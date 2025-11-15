@@ -1,0 +1,151 @@
+ESP8266 D1 Mini Complete Sensor Wiring Diagram
+==============================================
+PMS7003 + MH-Z19C + BME280 Air Quality Monitor
+
+ESP8266 D1 Mini Pinout with All Sensors:
+                    ┌─────────────┐
+                    │    ESP8266  │
+                    │   D1 Mini   │
+                    │             │
+              RST ──┤ RST     TX  ├── TX (GPIO1)
+               A0 ──┤ A0      RX  ├── RX (GPIO3)
+               D0 ──┤ D0      D1  ├── D1 (GPIO5) ── BME280 SDA
+               D5 ──┤ D5      D2  ├── D2 (GPIO4) ── PMS7003 TX
+   MH-Z19C PWM ──── D6 ──┤ D6      D3  ├── D3 (GPIO0) ── PMS7003 RX
+               D7 ──┤ D7      D4  ├── D4 (GPIO2) ── BME280 SCL
+               D8 ──┤ D8      GND ├── GND ── All Sensors GND
+              3V3 ──┤ 3V3     5V  ├── 5V ── All Sensors VCC
+                    └─────────────┘
+
+Sensor Pinouts:
+===============
+
+1. PMS7003 Particulate Matter Sensor:
+                    ┌─────────────┐
+                    │   PMS7003   │
+                    │   Sensor    │
+                    │             │
+              VCC ──┤ 1       2   ├── GND
+              GND ──┤ 3       4   ├── NC
+               NC ──┤ 5       6   ├── NC
+               NC ──┤ 7       8   ├── NC
+               TX ──┤ 9      10   ├── RX
+                    └─────────────┘
+
+2. MH-Z19C CO2 Sensor:
+                    ┌─────────────┐
+                    │   MH-Z19C   │
+                    │  CO2 Sensor │
+                    │             │
+              Vin ──┤ 1       2   ├── NC
+               NC ──┤ 3       4   ├── NC
+               NC ──┤ 5       6   ├── NC
+              GND ──┤ 7       8   ├── NC
+              PWM ──┤ 9      10   ├── NC
+                    └─────────────┘
+
+3. BME280 Temperature/Humidity/Pressure Sensor:
+                    ┌─────────────┐
+                    │   BME280    │
+                    │ Environment │
+                    │   Sensor    │
+              VCC ──┤ VCC     GND ├── GND
+              SDA ──┤ SDA     SCL ├── SCL
+                    └─────────────┘
+
+Complete Connection Summary:
+============================
+
+PMS7003 Particulate Matter Sensor:
+PMS7003 Pin 1 (VCC) ──→ ESP8266 3V3
+PMS7003 Pin 2 (GND) ──→ ESP8266 GND
+PMS7003 Pin 9 (TX)  ──→ ESP8266 D2 (GPIO4)
+PMS7003 Pin 10 (RX) ──→ ESP8266 D3 (GPIO0)
+
+MH-Z19C CO2 Sensor:
+MH-Z19C Pin 1 (Vin) ──→ ESP8266 3V3
+MH-Z19C Pin 7 (GND) ──→ ESP8266 GND
+MH-Z19C Pin 9 (PWM) ──→ ESP8266 D6 (GPIO12)
+
+BME280 Environmental Sensor:
+BME280 VCC ──→ ESP8266 3V3
+BME280 GND ──→ ESP8266 GND
+BME280 SDA ──→ ESP8266 D1 (GPIO5) - I2C Data
+BME280 SCL ──→ ESP8266 D4 (GPIO2) - I2C Clock
+
+Important Notes:
+================
+1. All sensors use 3.3V power supply from ESP8266
+2. PMS7003: TX→D2, RX→D3 (UART communication)
+3. MH-Z19C: PWM→D5 (PWM signal reading)
+4. BME280: SDA→D1, SCL→D4 (I2C communication)
+5. BME280 I2C address is typically 0x76 (can be 0x77)
+6. Double-check all connections before powering on
+7. Use different colored wires for easy identification
+
+Power Requirements:
+==================
+- ESP8266 D1 Mini: ~80mA @ 3.3V
+- PMS7003 Sensor: ~100mA @ 3.3V (active), ~1mA (sleep)
+- MH-Z19C CO2 Sensor: ~18mA @ 3.3V
+- BME280 Sensor: ~0.6mA @ 3.3V
+- Total (all active): ~200mA @ 3.3V
+- Recommended power supply: USB (500mA available)
+- Peak current during PMS7003 startup: ~300mA
+
+Breadboard Layout Example:
+=========================
+                    Power Rails
+                    +  ────────  -
+                    │           │
+                    │           │
+            ┌───────┴───────────┴───────┐
+            │                           │
+            │  ESP8266 D1 Mini          │
+            │  ┌─────────────┐          │
+            │  │             │          │
+            │  │   D1 Mini   │          │
+            │  │             │          │
+            │  └─────────────┘          │
+            │                           │
+            │                           │
+            │  PMS7003 Sensor           │
+            │  ┌─────────────┐          │
+            │  │             │          │
+            │  │   PMS7003   │          │
+            │  │             │          │
+            │  └─────────────┘          │
+            │                           │
+            └───────────────────────────┘
+
+Wire Colors (Suggested):
+========================
+Red    ── VCC (Power +3.3V)
+Black  ── GND (Ground)
+Green  ── PMS7003 TX → ESP8266 D2
+Blue   ── PMS7003 RX ← ESP8266 D3
+Purple ── MH-Z19C PWM → ESP8266 D6
+Yellow ── BME280 SDA ↔ ESP8266 D1
+Orange ── BME280 SCL ↔ ESP8266 D4
+
+Pin Assignment Quick Reference:
+===============================
+D1 (GPIO5)  ── BME280 SDA (I2C Data)
+D2 (GPIO4)  ── PMS7003 TX (UART Receive)
+D3 (GPIO0)  ── PMS7003 RX (UART Transmit)
+D4 (GPIO2)  ── BME280 SCL (I2C Clock)
+D6 (GPIO12) ── MH-Z19C PWM (PWM Input)
+3V3         ── All sensors VCC
+GND         ── All sensors GND
+
+Sensor Functions:
+=================
+PMS7003  ── Particulate Matter (PM1.0, PM2.5, PM10)
+MH-Z19C  ── Carbon Dioxide (CO2) concentration
+BME280   ── Temperature, Humidity, Atmospheric Pressure
+
+Communication Protocols:
+========================
+PMS7003  ── UART (Serial) at 9600 baud
+MH-Z19C  ── PWM signal (2ms pulse width = 0-5000ppm)
+BME280   ── I2C at address 0x76 (or 0x77)

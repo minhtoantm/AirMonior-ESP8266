@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Quality Monitor - Armbian Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .metric-label {
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .metric-value {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        
+        .aqi-good { color: #28a745; }
+        .aqi-moderate { color: #ffc107; }
+        .aqi-unhealthy-sensitive { color: #fd7e14; }
+        .aqi-unhealthy { color: #dc3545; }
+        .aqi-very-unhealthy { color: #6f42c1; }
+        .aqi-hazardous { color: #343a40; }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-online { background-color: #28a745; }
+        .status-offline { background-color: #dc3545; }
+        
+        .refresh-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 10px 5px;
+        }
+        
+        .refresh-btn:hover {
+            background: #0056b3;
+        }
+        
+        .time-selector {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .time-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 16px;
+            margin: 0 5px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        
+        .time-btn.active {
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌬️ Air Quality Monitor</h1>
+            <p>Real-time Environmental Data Dashboard</p>
+            <div id="lastUpdate">Last updated: Loading...</div>
+        </div>
+        
+        <div class="dashboard-grid">
+            <!-- Current Readings Card -->
+            <div class="card">
+                <h3>📊 Current Readings</h3>
+                <div id="currentReadings">
+                    <div class="metric">
+                        <span class="metric-label">PM2.5</span>
+                        <span class="metric-value" id="pm25">-- μg/m³</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">PM10</span>
+                        <span class="metric-value" id="pm10">-- μg/m³</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">CO2</span>
+                        <span class="metric-value" id="co2">-- ppm</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- AQI Card -->
+            <div class="card">
+                <h3>🎯 Air Quality Index</h3>
+                <div id="aqiReadings">
+                    <div class="metric">
+                        <span class="metric-label">Overall AQI</span>
+                        <span class="metric-value" id="overallAqi">--</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Category</span>
+                        <span class="metric-value" id="aqiCategory">--</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">CO2 Level</span>
+                        <span class="metric-value" id="co2Level">--</span>
+                    </div>
+                </div>
+                <div id="healthMessage" style="margin-top: 15px; padding: 10px; background: #e9ecef; border-radius: 8px; font-style: italic;">
+                    Loading health information...
+                </div>
+            </div>
+            
+            <!-- Statistics Card -->
+            <div class="card">
+                <h3>📈 24-Hour Statistics</h3>
+                <div id="statistics">
+                    <div class="metric">
+                        <span class="metric-label">Avg PM2.5</span>
+                        <span class="metric-value" id="avgPm25">-- μg/m³</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Max PM2.5</span>
+                        <span class="metric-value" id="maxPm25">-- μg/m³</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Avg CO2</span>
+                        <span class="metric-value" id="avgCo2">-- ppm</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Total Readings</span>
+                        <span class="metric-value" id="totalReadings">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Time Selector -->
+        <div class="time-selector">
+            <button class="time-btn active" onclick="updateCharts(1)">1 Hour</button>
+            <button class="time-btn" onclick="updateCharts(6)">6 Hours</button>
+            <button class="time-btn" onclick="updateCharts(24)">24 Hours</button>
+            <button class="time-btn" onclick="updateCharts(168)">7 Days</button>
+        </div>
+        
+        <!-- Charts -->
+        <div class="dashboard-grid">
+            <div class="card">
+                <h3>📊 Particulate Matter Trends</h3>
+                <div class="chart-container">
+                    <canvas id="pmChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>🌬️ CO2 Levels</h3>
+                <div class="chart-container">
+                    <canvas id="co2Chart"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>🎯 AQI Trends</h3>
+                <div class="chart-container">
+                    <canvas id="aqiChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <button class="refresh-btn" onclick="refreshData()">🔄 Refresh Data</button>
+        </div>
+    </div>
+    
+    <script>
+        let pmChart, co2Chart, aqiChart;
+        let currentTimeRange = 1;
+        
+        // Initialize charts
+        function initCharts() {
+            // PM Chart
+            const pmCtx = document.getElementById('pmChart').getContext('2d');
+            pmChart = new Chart(pmCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'PM2.5',
+                            data: [],
+                            borderColor: '#ff6384',
+                            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'PM10',
+                            data: [],
+                            borderColor: '#36a2eb',
+                            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'μg/m³'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // CO2 Chart
+            const co2Ctx = document.getElementById('co2Chart').getContext('2d');
+            co2Chart = new Chart(co2Ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'CO2',
+                        data: [],
+                        borderColor: '#4bc0c0',
+                        backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'ppm'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // AQI Chart
+            const aqiCtx = document.getElementById('aqiChart').getContext('2d');
+            aqiChart = new Chart(aqiCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'AQI',
+                        data: [],
+                        borderColor: '#ff9f40',
+                        backgroundColor: 'rgba(255, 159, 64, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 300,
+                            title: {
+                                display: true,
+                                text: 'AQI'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Update current readings
+        async function updateCurrentReadings() {
+            try {
+                const response = await fetch('/api/latest');
+                const data = await response.json();
+                
+                if (data.error) {
+                    console.error('Error:', data.error);
+                    return;
+                }
+                
+                // Update current readings
+                document.getElementById('pm25').textContent = data.pm2_5 ? `${data.pm2_5} μg/m³` : '-- μg/m³';
+                document.getElementById('pm10').textContent = data.pm10 ? `${data.pm10} μg/m³` : '-- μg/m³';
+                document.getElementById('co2').textContent = data.co2_valid ? `${data.co2_ppm} ppm` : '-- ppm';
+                
+                // Update AQI
+                document.getElementById('overallAqi').textContent = data.overall_aqi || '--';
+                document.getElementById('aqiCategory').textContent = data.aqi_category || '--';
+                document.getElementById('co2Level').textContent = data.co2_level || '--';
+                document.getElementById('healthMessage').textContent = data.health_message || 'No health information available';
+                
+                // Update AQI category color
+                const aqiElement = document.getElementById('aqiCategory');
+                aqiElement.className = 'metric-value';
+                if (data.aqi_category) {
+                    aqiElement.classList.add(`aqi-${data.aqi_category.toLowerCase().replace(/\s+/g, '-')}`);
+                }
+                
+                // Update timestamp
+                document.getElementById('lastUpdate').textContent = `Last updated: ${new Date().toLocaleString()}`;
+                
+            } catch (error) {
+                console.error('Error updating current readings:', error);
+            }
+        }
+        
+        // Update statistics
+        async function updateStatistics() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                if (data.error) {
+                    console.error('Error:', data.error);
+                    return;
+                }
+                
+                document.getElementById('avgPm25').textContent = `${data.pm25.avg} μg/m³`;
+                document.getElementById('maxPm25').textContent = `${data.pm25.max} μg/m³`;
+                document.getElementById('avgCo2').textContent = `${data.co2.avg} ppm`;
+                document.getElementById('totalReadings').textContent = data.total_readings;
+                
+            } catch (error) {
+                console.error('Error updating statistics:', error);
+            }
+        }
+        
+        // Update charts
+        async function updateCharts(hours) {
+            currentTimeRange = hours;
+            
+            // Update active button
+            document.querySelectorAll('.time-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            try {
+                // Update PM and CO2 charts
+                const historyResponse = await fetch(`/api/history/${hours}`);
+                const historyData = await historyResponse.json();
+                
+                const labels = historyData.map(d => new Date(d.timestamp).toLocaleTimeString());
+                const pm25Data = historyData.map(d => d.pm2_5);
+                const pm10Data = historyData.map(d => d.pm10);
+                const co2Data = historyData.map(d => d.co2_ppm).filter(v => v !== null);
+                
+                // Update PM chart
+                pmChart.data.labels = labels;
+                pmChart.data.datasets[0].data = pm25Data;
+                pmChart.data.datasets[1].data = pm10Data;
+                pmChart.update();
+                
+                // Update CO2 chart
+                co2Chart.data.labels = labels.slice(-co2Data.length);
+                co2Chart.data.datasets[0].data = co2Data;
+                co2Chart.update();
+                
+                // Update AQI chart
+                const aqiResponse = await fetch(`/api/aqi_history/${hours}`);
+                const aqiData = await aqiResponse.json();
+                
+                const aqiLabels = aqiData.map(d => new Date(d.timestamp).toLocaleTimeString());
+                const aqiValues = aqiData.map(d => d.overall_aqi);
+                
+                aqiChart.data.labels = aqiLabels;
+                aqiChart.data.datasets[0].data = aqiValues;
+                aqiChart.update();
+                
+            } catch (error) {
+                console.error('Error updating charts:', error);
+            }
+        }
+        
+        // Refresh all data
+        function refreshData() {
+            updateCurrentReadings();
+            updateStatistics();
+            updateCharts(currentTimeRange);
+        }
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initCharts();
+            refreshData();
+            
+            // Auto-refresh every 30 seconds
+            setInterval(refreshData, 30000);
+        });
+    </script>
+</body>
+</html>
